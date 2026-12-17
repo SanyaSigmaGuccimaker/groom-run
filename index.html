@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Жених спешит на свадьбу — 3D-забег с веб-камерой</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+
+    <div id="hud" class="hud hidden">
+      <div class="hud-card"><span class="label">Букеты</span><strong id="score">0</strong></div>
+      <div class="hud-card"><span class="label">Время</span><strong id="timer">0.0</strong></div>
+      <div class="hud-card"><span class="label">Путь</span><strong id="progress">0%</strong></div>
+    </div>
+
+    <div id="banner" class="banner hidden"></div>
+
+    <div id="cam-box" class="cam-box hidden">
+      <canvas id="cam-canvas" width="320" height="240"></canvas>
+      <div id="cam-status" class="cam-status">Ищу человека…</div>
+    </div>
+
+    <div id="overlay" class="overlay">
+      <div class="panel">
+        <p class="eyebrow">3D-забег с веб-камерой</p>
+        <h1 id="title">Жених спешит на свадьбу</h1>
+        <p id="lead">
+          Жених бежит через свадебный зал и ресторанную кухню на улицу, к ЗАГСу,
+          где у алтаря его ждут невеста и гости. Перед перекрёстками остановитесь и переждите машины.
+          Вытяните обе руки вперёд — он побежит, опустите — остановится.
+          Одна рука вверх, вторая вперёд — бег с прыжком. Шаг влево или вправо — смена полосы.
+          Обе руки вверх — прыжок на месте, а у алтаря — сказать «Да!».
+        </p>
+        <div id="rules" class="rules">
+          <span>Бег: обе руки вперёд</span>
+          <span>Бег + прыжок: одна рука вверх, вторая вперёд</span>
+          <span>Полоса: шаг влево / вправо</span>
+          <span>Перекрёсток: остановитесь и пропустите машины</span>
+          <span>Финал: у алтаря обе руки вверх</span>
+          <span>Зеркало камеры: клавиша M или кнопка в углу</span>
+        </div>
+        <button id="mirror-btn" class="mini-btn" title="Отзеркалить камеру (M)">🪞</button>
+        <div class="btn-row">
+          <button id="start-btn" class="btn">Включить камеру и начать</button>
+          <button id="nokey-btn" class="btn btn-alt">Играть без камеры</button>
+        </div>
+        <p id="note" class="note"></p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
