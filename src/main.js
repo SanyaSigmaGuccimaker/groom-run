@@ -16,10 +16,10 @@ import {
 } from './world.js';
 
 const LANE_LIMIT = WORLD.laneLimit;
-const POSE_INTERVAL_MS = 150;
-const POSE_WIDTH = 384;
-const POSE_HEIGHT = 288;
-const PREVIEW_INTERVAL_MS = 50;
+const POSE_INTERVAL_MS = 200;
+const POSE_WIDTH = 256;
+const POSE_HEIGHT = 192;
+const PREVIEW_INTERVAL_MS = 100;
 const JUMP_BUFFER_MS = 220;
 const VIEW_RANGE_HEARTS = 44;
 const VIEW_RANGE_OBSTACLES = 48;
@@ -631,7 +631,9 @@ function applyPose(lm, world) {
 
 function pumpMotion(now) {
   if (!game.hasCamera || document.hidden || video.readyState < 2) return;
-  if (now - lastMotionAt < 200) return;
+  // Трекер по движению — только запасной путь: пока модель видит позу, видео лишний раз не читаем
+  if (input.landmarks && now - input.lastPoseAt < POSE_STALE_MS) return;
+  if (now - lastMotionAt < 250) return;
   lastMotionAt = now;
 
   try {
@@ -690,35 +692,27 @@ function pumpPose(now) {
   if (workerReady && poseWorker) {
     lastPoseSend = now;
     poseInFlight = true;
-    // Усиление кадра: помогает модели в тёмном помещении и при слабой камере
-    preCtx.save();
-    try {
-      preCtx.filter = 'brightness(1.32) contrast(1.22) saturate(1.05)';
-    } catch {
-      /* фильтр не поддерживается — рисуем как есть */
-    }
-    preCtx.drawImage(video, 0, 0, POSE_WIDTH, POSE_HEIGHT);
-    preCtx.restore();
-    createImageBitmap(preCanvas)
+    // Кадр уменьшаем прямо при создании bitmap — без промежуточного canvas и CSS-фильтра
+    createImageBitmap(video, { resizeWidth: POSE_WIDTH, resizeHeight: POSE_HEIGHT, resizeQuality: 'low' })
       .then((bitmap) => {
         poseWorker.postMessage({ type: 'frame', bitmap, ts: now }, [bitmap]);
       })
       .catch(() => {
-        poseInFlight = false;
+        preCtx.drawImage(video, 0, 0, POSE_WIDTH, POSE_HEIGHT);
+        createImageBitmap(preCanvas)
+          .then((bitmap) => {
+            poseWorker.postMessage({ type: 'frame', bitmap, ts: now }, [bitmap]);
+          })
+          .catch(() => {
+            poseInFlight = false;
+          });
       });
     return;
   }
 
   if (workerFailed && mainLandmarker && !mainPoseLoading) {
     lastPoseSend = now;
-    preCtx.save();
-    try {
-      preCtx.filter = 'brightness(1.32) contrast(1.22) saturate(1.05)';
-    } catch {
-      /* пропускаем */
-    }
     preCtx.drawImage(video, 0, 0, POSE_WIDTH, POSE_HEIGHT);
-    preCtx.restore();
     try {
       const result = mainLandmarker.detectForVideo(preCanvas, now);
       let best = null;
@@ -1174,7 +1168,7 @@ async function startCamera() {
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 480 }, height: { ideal: 360 }, facingMode: 'user' },
+      video: { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 20, max: 24 }, facingMode: 'user' },
       audio: false,
     });
   } catch {

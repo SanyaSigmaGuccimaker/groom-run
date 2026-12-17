@@ -5,13 +5,15 @@ let ready = false;
 
 async function init() {
   const vision = await FilesetResolver.forVisionTasks('/wasm');
+  // CPU (XNNPACK): не отбирает GPU и второй WebGL-контекст у игры — именно GPU-делегат
+  // в воркере ронял FPS в несколько раз. Lite-модель на 256×192 успевает с запасом.
   const options = {
     baseOptions: {
       modelAssetPath: '/models/pose_landmarker_lite.task',
-      delegate: 'GPU',
+      delegate: 'CPU',
     },
     runningMode: 'VIDEO',
-    numPoses: 2,
+    numPoses: 1,
     minPoseDetectionConfidence: 0.3,
     minPosePresenceConfidence: 0.3,
     minTrackingConfidence: 0.3,
@@ -19,7 +21,7 @@ async function init() {
   try {
     landmarker = await PoseLandmarker.createFromOptions(vision, options);
   } catch {
-    options.baseOptions.delegate = 'CPU';
+    options.baseOptions.delegate = 'GPU';
     landmarker = await PoseLandmarker.createFromOptions(vision, options);
   }
   ready = true;
